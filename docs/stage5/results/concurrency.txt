@@ -1,0 +1,5 @@
+A · Вставлена позиция (24, 1) для номера 5. Транзакция открыта.
+B · Позиция (24, 2) для той же комнаты в те же даты ожидает A. Проверено через pg_blocking_pids.
+A · COMMIT.
+B · 23P01 ex_booking_item_room_dates conflicting key value violates exclusion constraint "ex_booking_item_room_dates"
+Итого позиций брони 24 после двух попыток: 1

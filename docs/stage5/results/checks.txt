@@ -1,0 +1,109 @@
+BEGIN
+SET
+SET
+ booking_id | guest_id | room_total | service_total |  total   |   paid   | balance
+------------+----------+------------+---------------+----------+----------+---------
+          1 |        1 |   23900.00 |       4500.00 | 28400.00 | 20000.00 | 8400.00
+          2 |        2 |   13500.00 |             0 | 13500.00 | 13500.00 |    0.00
+          4 |        4 |          0 |             0 |        0 |        0 |       0
+         24 |        4 |          0 |             0 |        0 |        0 |       0
+(4 rows)
+
+ room_id | capacity | condition
+---------+----------+-----------
+       5 |        2 | ready
+(1 row)
+
+ booking_id | line_no |  arrival   | departure  |      cancelled_at
+------------+---------+------------+------------+------------------------
+         12 |       1 | 2026-06-03 | 2026-06-05 |
+          2 |       1 | 2026-07-12 | 2026-07-15 |
+          3 |       1 | 2026-07-15 | 2026-07-18 |
+          4 |       1 | 2026-07-15 | 2026-07-17 | 2026-06-01 09:00:00+03
+(4 rows)
+
+INSERT 0 2
+INSERT 0 1
+CREATE TABLE
+INSERT 0 49
+psql:sql/04_checks.sql:151: NOTICE:  OK 1 · Б1 · Повтор ключа корпуса · 23505 pk_building · duplicate key value violates unique constraint "pk_building"
+psql:sql/04_checks.sql:151: NOTICE:  OK 2 · Б1 · Этаж без корпуса · 23503 fk_floor_building · insert or update on table "floor" violates foreign key constraint "fk_floor_building"
+psql:sql/04_checks.sql:151: NOTICE:  OK 3 · Б1 · Повтор названия корпуса · 23505 uq_building · duplicate key value violates unique constraint "uq_building"
+psql:sql/04_checks.sql:151: NOTICE:  OK 4 · Б1 · Повтор номера этажа · 23505 uq_floor · duplicate key value violates unique constraint "uq_floor"
+psql:sql/04_checks.sql:151: NOTICE:  OK 5 · Б1 · Две комнаты 101 на одном этаже · 23505 uq_room · duplicate key value violates unique constraint "uq_room"
+psql:sql/04_checks.sql:151: NOTICE:  OK 6 · Б1 · Повтор документа · 23505 uq_guest · duplicate key value violates unique constraint "uq_guest"
+psql:sql/04_checks.sql:151: NOTICE:  OK 7 · Б1 · Повтор табельного номера · 23505 uq_employee · duplicate key value violates unique constraint "uq_employee"
+psql:sql/04_checks.sql:151: NOTICE:  OK 8 · Б1 · Дубль категории · 23505 uq_room_category · duplicate key value violates unique constraint "uq_room_category"
+psql:sql/04_checks.sql:151: NOTICE:  OK 9 · Б1 · Дубль услуги · 23505 uq_service · duplicate key value violates unique constraint "uq_service"
+psql:sql/04_checks.sql:151: NOTICE:  OK 10 · Б1 · Дубль вида уборки · 23505 uq_cleaning_type · duplicate key value violates unique constraint "uq_cleaning_type"
+psql:sql/04_checks.sql:151: NOTICE:  OK 11 · Б1 · Удаление корпуса с этажами · 23503 fk_floor_building · update or delete on table "building" violates foreign key constraint "fk_floor_building" on table "floor"
+psql:sql/04_checks.sql:151: NOTICE:  OK 12 · Б2 · Нулевой номер строки · 23514 ck_booking_item_line_no · new row for relation "booking_item" violates check constraint "ck_booking_item_line_no"
+psql:sql/04_checks.sql:151: NOTICE:  OK 13 · Б2 · Ноль ночей · 23514 ck_booking_item_dates · new row for relation "booking_item" violates check constraint "ck_booking_item_dates"
+psql:sql/04_checks.sql:151: NOTICE:  OK 14 · Б2 · Выезд раньше заезда · 23514 ck_booking_item_dates · new row for relation "booking_item" violates check constraint "ck_booking_item_dates"
+psql:sql/04_checks.sql:151: NOTICE:  OK 15 · Б2 · Повторная продажа ночи · 23P01 ex_booking_item_room_dates · conflicting key value violates exclusion constraint "ex_booking_item_room_dates"
+psql:sql/04_checks.sql:151: NOTICE:  OK 16 · Б2 · Возврат отменённой строки после перепродажи · 23P01 ex_booking_item_room_dates · conflicting key value violates exclusion constraint "ex_booking_item_room_dates"
+psql:sql/04_checks.sql:151: NOTICE:  OK 17 · Б2 · Отмена после заселения · 23514 item_has_stay · Позицию с проживанием менять нельзя
+psql:sql/04_checks.sql:151: NOTICE:  OK 18 · Б3 · Ноль мест в номере · 23514 ck_room_capacity · new row for relation "room" violates check constraint "ck_room_capacity"
+psql:sql/04_checks.sql:151: NOTICE:  OK 19 · Б3 · Ноль гостей · 23514 ck_booking_item_guests · new row for relation "booking_item" violates check constraint "ck_booking_item_guests"
+psql:sql/04_checks.sql:151: NOTICE:  OK 20 · Б3 · Три гостя при двух местах · 23514 item_capacity · Гостей 3, мест 2
+psql:sql/04_checks.sql:151: NOTICE:  OK 21 · Б3 · Бронь в ремонте · 23514 item_repair · Номер 8 на ремонте
+psql:sql/04_checks.sql:151: NOTICE:  OK 22 · Б4 · Выезд до заезда · 23514 ck_stay_times · new row for relation "stay" violates check constraint "ck_stay_times"
+psql:sql/04_checks.sql:151: NOTICE:  OK 23 · Б4 · Повторное заселение · 23505 uq_stay · duplicate key value violates unique constraint "uq_stay"
+psql:sql/04_checks.sql:151: NOTICE:  OK 24 · Б4 · Заселение при уборке · 23514 stay_not_ready · Позиция отменена или номер не подготовлен
+psql:sql/04_checks.sql:151: NOTICE:  OK 25 · Б4 · Заселение по отменённой строке · 23514 stay_not_ready · Позиция отменена или номер не подготовлен
+psql:sql/04_checks.sql:151: NOTICE:  OK 26 · Б4 · Заезд до срока · 23514 stay_outside_dates · Проживание выходит за пределы позиции
+psql:sql/04_checks.sql:151: NOTICE:  OK 27 · Б4 · Поздний выезд · 23514 stay_outside_dates · Проживание выходит за пределы позиции
+psql:sql/04_checks.sql:151: NOTICE:  OK 28 · Б4 · Отмена выезда · 23514 stay_fixed · Нельзя перенести заезд или повторно оформить выезд
+psql:sql/04_checks.sql:151: NOTICE:  OK 29 · Б4 · Нет ответственного за заезд · 23502  · null value in column "employee_id" of relation "stay" violates not-null constraint
+psql:sql/04_checks.sql:151: NOTICE:  OK 30 · Б4 · Выезд до принятого заказа · 23514 stay_has_later_order · Заказ услуги окажется за пределами проживания
+psql:sql/04_checks.sql:151: NOTICE:  OK 31 · Б5 · Нулевой базовый тариф · 23514 ck_room_base_rate · new row for relation "room" violates check constraint "ck_room_base_rate"
+psql:sql/04_checks.sql:151: NOTICE:  OK 32 · Б5 · Нулевая ставка ночи · 23514 ck_booking_item_nightly_rate · new row for relation "booking_item" violates check constraint "ck_booking_item_nightly_rate"
+psql:sql/04_checks.sql:151: NOTICE:  OK 33 · Б5 · Отрицательная цена в каталоге · 23514 ck_service_price · new row for relation "service" violates check constraint "ck_service_price"
+psql:sql/04_checks.sql:151: NOTICE:  OK 34 · Б5 · Отрицательная цена в заказе · 23514 ck_service_order_unit_price · new row for relation "service_order" violates check constraint "ck_service_order_unit_price"
+psql:sql/04_checks.sql:151: NOTICE:  OK 35 · Б5 · Нулевое количество · 23514 ck_service_order_quantity · new row for relation "service_order" violates check constraint "ck_service_order_quantity"
+psql:sql/04_checks.sql:151: NOTICE:  OK 36 · Б5 · Неизвестный статус заказа · 23514 ck_service_order_status · new row for relation "service_order" violates check constraint "ck_service_order_status"
+psql:sql/04_checks.sql:151: NOTICE:  OK 37 · Б5 · Заказ до заезда · 23514 order_outside_stay · Заказ оформлен вне времени проживания
+psql:sql/04_checks.sql:151: NOTICE:  OK 38 · Б6 · Нулевая сумма · 23514 ck_payment_amount · new row for relation "payment" violates check constraint "ck_payment_amount"
+psql:sql/04_checks.sql:151: NOTICE:  OK 39 · Б6 · Сумма NaN · 23514 ck_payment_amount · new row for relation "payment" violates check constraint "ck_payment_amount"
+psql:sql/04_checks.sql:151: NOTICE:  OK 40 · Б6 · Неизвестный способ оплаты · 23514 ck_payment_method · new row for relation "payment" violates check constraint "ck_payment_method"
+psql:sql/04_checks.sql:151: NOTICE:  OK 41 · Б6 · Неизвестный статус платежа · 23514 ck_payment_status · new row for relation "payment" violates check constraint "ck_payment_status"
+psql:sql/04_checks.sql:151: NOTICE:  OK 42 · Б7 · Занятость вместо технического состояния · 23514 ck_room_condition · new row for relation "room" violates check constraint "ck_room_condition"
+psql:sql/04_checks.sql:151: NOTICE:  OK 43 · Б7 · Нулевой норматив уборки · 23514 ck_cleaning_type_minutes · new row for relation "cleaning_type" violates check constraint "ck_cleaning_type_minutes"
+psql:sql/04_checks.sql:151: NOTICE:  OK 44 · Б7 · Завершение уборки до начала · 23514 ck_cleaning_assignment_times · new row for relation "cleaning_assignment" violates check constraint "ck_cleaning_assignment_times"
+psql:sql/04_checks.sql:151: NOTICE:  OK 45 · Б7 · Повторное назначение на ту же дату и время · 23505 pk_cleaning_assignment · duplicate key value violates unique constraint "pk_cleaning_assignment"
+psql:sql/04_checks.sql:151: NOTICE:  OK 46 · Б3 · Сокращение вместимости после брони · 23514 room_has_guests · Изменение нарушит условия бронирования номера 5
+psql:sql/04_checks.sql:151: NOTICE:  OK 47 · Б3 · Ремонт при действующей брони · 23514 room_has_guests · Изменение нарушит условия бронирования номера 5
+psql:sql/04_checks.sql:151: NOTICE:  OK 48 · Б2 · Пересечение в одной брони · 23P01 ex_booking_item_room_dates · conflicting key value violates exclusion constraint "ex_booking_item_room_dates"
+psql:sql/04_checks.sql:151: NOTICE:  OK 49 · Б4 · Въезд в неосвобождённую комнату · 23514 stay_collision · Время проживания пересекается с другим заездом
+DO
+ stay_id |       checked_in       | checked_out
+---------+------------------------+-------------
+      -2 | 2027-10-17 14:00:00+03 |
+(1 row)
+
+UPDATE 1
+INSERT 0 1
+ service_id | price
+------------+--------
+          1 | 900.00
+(1 row)
+
+UPDATE 1
+psql:sql/04_checks.sql:178: NOTICE:  OK · Счёт, отмена, нулевые услуги, свободные номера и загрузка по корпусам
+DO
+ Правило | Ожидаемых отказов
+---------+-------------------
+ Б1      |                11
+ Б2      |                 7
+ Б3      |                 6
+ Б4      |                10
+ Б5      |                 7
+ Б6      |                 4
+ Б7      |                 4
+(7 rows)
+
+ROLLBACK
+ booking_id | total | balance
+------------+-------+---------
+         24 |     0 |       0
+(1 row)

@@ -1,0 +1,13 @@
+-- Запуск из каталога stage5, нужна утилита psql.
+-- CSV записывается клиентом в текущую папку. Для дробных чисел используется запятая.
+\set ON_ERROR_STOP on
+BEGIN;
+CREATE TEMP VIEW export_bills AS
+SELECT booking_id AS "Бронь", replace(round(room_total,2)::text,'.',',') AS "Ночи",
+       replace(round(service_total,2)::text,'.',',') AS "Услуги",
+       replace(round(total,2)::text,'.',',') AS "Начислено",
+       replace(round(paid,2)::text,'.',',') AS "Оплачено",
+       replace(round(balance,2)::text,'.',',') AS "Остаток"
+FROM hotel.v_booking_bill ORDER BY booking_id;
+\copy (SELECT * FROM export_bills) TO 'booking_bills.csv' WITH (FORMAT csv, HEADER true, DELIMITER ';', ENCODING 'UTF8')
+ROLLBACK;

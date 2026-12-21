@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Гостиничный комплекс · Служба размещения</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M2 32H34M6 32V13L14 10M14 32V6L30 2V32M19 32V25H25V32M19 11H21M23 11H25M19 16H21M23 16H25M19 21H21M23 21H25"/>
+      </svg>
+      <strong>Гостиничный комплекс</strong>
+      <span>Служба размещения</span>
+      <small>Только чтение</small>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>Номерной фонд</h1>
+      <div class="date">
+        <button id="prev" aria-label="Предыдущий день">‹</button>
+        <label class="picker">
+          <span id="date-label"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <rect x="1.5" y="3" width="13" height="11" rx="2"/><path d="M1 6h14M5 1v4M11 1v4"/>
+          </svg>
+          <input id="day" type="date" value="2026-07-15" min="0001-01-01" max="9999-12-31" required aria-label="Дата загрузки">
+        </label>
+        <button id="next" aria-label="Следующий день">›</button>
+      </div>
+    </div>
+    <p id="issue" role="status" hidden></p>
+    <section class="panel summary" id="overview" aria-label="Загрузка по корпусам" hidden>
+      <div class="totals">
+        <span>Загрузка по броням</span>
+        <strong id="percent"></strong>
+        <div id="count"></div>
+      </div>
+      <div class="stats">
+        <div id="buildings"></div>
+        <div class="legend">
+          <span class="taken">Забронировано</span>
+          <span class="free">Доступно</span>
+          <span class="repair">Ремонт</span>
+        </div>
+      </div>
+    </section>
+    <div class="layout">
+      <section class="panel rooms" id="list" hidden>
+        <div class="panel-title">
+          <h2>Свободные номера <span id="available"></span></h2>
+          <select id="building" aria-label="Корпус"><option value="">Все корпуса</option></select>
+        </div>
+        <div class="controls">
+          <label class="filter"><input type="checkbox" id="ready"> Только подготовленные номера</label>
+          <div class="pager" id="pager">
+            <span id="range" aria-live="polite"></span>
+            <button id="back" aria-label="Предыдущая страница">‹</button>
+            <button id="forward" aria-label="Следующая страница">›</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr>
+            <th>Номер</th><th>Категория</th><th>Мест</th><th>Состояние</th><th>За ночь</th>
+          </tr></thead>
+          <tbody id="results"></tbody>
+        </table>
+        <p id="empty" hidden>Подходящих номеров нет. Измените дату или фильтры.</p>
+        <p class="note">Номер на уборке можно забронировать. Заселение возможно после подготовки. Техническое состояние показано на момент запроса.</p>
+      </section>
+      <section class="panel bill" aria-labelledby="bill-title">
+        <div class="panel-title">
+          <h2 id="bill-title">Счёт по брони</h2>
+          <form id="lookup">
+            <label>№ <input id="booking" inputmode="numeric" pattern="[1-9][0-9]{0,18}" value="1" required aria-label="Номер брони"></label>
+            <button type="submit" aria-label="Найти бронь">→</button>
+          </form>
+        </div>
+        <p id="bill-msg" role="status" hidden></p>
+        <div id="bill" hidden>
+          <h3 id="order-title"></h3>
+          <div id="orders"></div>
+          <dl id="sums"></dl>
+          <div id="balance"></div>
+          <p class="note">Счёт за весь период брони. В расчёт входят выполненные услуги и проведённые платежи.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

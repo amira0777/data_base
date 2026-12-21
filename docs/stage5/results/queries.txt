@@ -1,0 +1,170 @@
+-- Каталог запросов. Пример на 15 июля 2026 года, 18:00 по Москве.
+BEGIN READ ONLY;
+BEGIN
+SET LOCAL search_path = hotel, public;
+SET
+SET LOCAL TIME ZONE 'Europe/Moscow';
+SET
+-- Q1 · Загрузка каждого корпуса. В знаменателе весь фонд, включая ремонт.
+-- LEFT JOIN сохраняет корпуса без номеров. Для пустого фонда доля не определена.
+SELECT b.name AS "Корпус", count(r.room_id) AS "Фонд",
+       count(*) FILTER (WHERE r.reserved) AS "Бронь",
+       count(*) FILTER (WHERE r.condition = 'repair') AS "Ремонт",
+       count(*) FILTER (WHERE r.bookable) AS "Свободно",
+       round(100.0 * count(*) FILTER (WHERE r.reserved) /
+             nullif(count(r.room_id), 0), 2) AS "Загрузка, %"
+FROM building b LEFT JOIN rooms_on(DATE '2026-07-15') r USING (building_id)
+GROUP BY b.building_id, b.name ORDER BY b.building_id;
+  Корпус  | Фонд | Бронь | Ремонт | Свободно | Загрузка, %
+----------+------+-------+--------+----------+-------------
+ Северный |    8 |     4 |      1 |        3 |       50.00
+ Южный    |    8 |     5 |      0 |        3 |       62.50
+ Садовый  |    8 |     0 |      1 |        7 |        0.00
+(3 rows)
+
+-- Q2 · Стоимость услуг и остаток по брони 1, включая обе комнаты.
+-- Строка будет и у брони без услуг. Суммы в рублях.
+SELECT booking_id AS "Бронь", room_total AS "Ночи", service_total AS "Услуги",
+       total AS "Начислено", paid AS "Оплачено", balance AS "Остаток"
+FROM v_booking_bill WHERE booking_id = 1;
+ Бронь |   Ночи   | Услуги  | Начислено | Оплачено | Остаток
+-------+----------+---------+-----------+----------+---------
+     1 | 23900.00 | 4500.00 |  28400.00 | 20000.00 | 8400.00
+(1 row)
+
+-- Q3 · Какие номера можно забронировать на ночь с 15 на 16 июля?
+-- Уборка допустима для брони, но перед заездом номер должен быть готов.
+SELECT building_name AS "Корпус", floor_no AS "Этаж", room_no AS "Номер",
+       category AS "Категория", capacity AS "Мест", base_rate AS "Тариф",
+       CASE condition WHEN 'ready' THEN 'готов' ELSE 'уборка' END AS "Состояние"
+FROM rooms_on(DATE '2026-07-15') WHERE bookable
+ORDER BY building_id, floor_no, room_no;
+  Корпус  | Этаж | Номер | Категория | Мест |  Тариф  | Состояние
+----------+------+-------+-----------+------+---------+-----------
+ Северный |    2 | 201   | Стандарт  |    2 | 4600.00 | готов
+ Северный |    2 | 202   | Люкс      |    2 | 8100.00 | готов
+ Северный |    2 | 203   | Комфорт   |    3 | 5600.00 | уборка
+ Южный    |    2 | 202   | Стандарт  |    2 | 4400.00 | готов
+ Южный    |    2 | 203   | Комфорт   |    3 | 5400.00 | готов
+ Южный    |    2 | 204   | Семейный  |    4 | 7200.00 | готов
+ Садовый  |    1 | 101   | Стандарт  |    2 | 3900.00 | готов
+ Садовый  |    1 | 102   | Стандарт  |    2 | 3900.00 | готов
+ Садовый  |    1 | 103   | Комфорт   |    3 | 4900.00 | готов
+ Садовый  |    1 | 104   | Семейный  |    4 | 6800.00 | готов
+ Садовый  |    2 | 201   | Люкс      |    2 | 7600.00 | готов
+ Садовый  |    2 | 202   | Стандарт  |    2 | 4000.00 | готов
+ Садовый  |    2 | 203   | Комфорт   |    3 | 5000.00 | уборка
+(13 rows)
+
+-- Q4 · Из чего сложилась сумма за услуги? Нулевые строки объясняют расхождение с заказами.
+SELECT s.line_no AS "Строка", v.name AS "Услуга", o.status AS "Статус",
+       o.quantity AS "Кол-во", o.unit_price AS "Цена",
+       CASE WHEN o.status = 'done' THEN o.quantity * o.unit_price ELSE 0 END AS "В счёт"
+FROM stay s JOIN service_order o USING (stay_id) JOIN service v USING (service_id)
+WHERE s.booking_id = 1 ORDER BY s.line_no, o.ordered_at, o.order_id;
+ Строка | Услуга  |  Статус   | Кол-во |  Цена   | В счёт
+--------+---------+-----------+--------+---------+---------
+      1 | Завтрак | done      |      2 |  800.00 | 1600.00
+      1 | Массаж  | done      |      1 | 2000.00 | 2000.00
+      1 | Ужин    | pending   |      2 | 1300.00 |       0
+      2 | Бассейн | done      |      1 |  900.00 |  900.00
+      2 | Сауна   | cancelled |      1 | 1800.00 |       0
+(5 rows)
+
+-- Q5 · Комната на весь период с 15 по 18 июля для двоих. Ищем стандарт.
+WITH request AS (
+    SELECT daterange('2026-07-15', '2026-07-18', '[)') AS dates, 2 AS guests
+)
+SELECT b.name AS "Корпус", f.floor_no AS "Этаж", r.room_no AS "Номер",
+       r.capacity AS "Мест", r.base_rate AS "Цена ночи"
+FROM room r JOIN floor f USING (floor_id) JOIN building b USING (building_id)
+JOIN room_category c USING (category_id) CROSS JOIN request q
+WHERE r.condition <> 'repair' AND c.name = 'Стандарт' AND r.capacity >= q.guests
+  AND NOT EXISTS (
+      SELECT FROM booking_item i WHERE i.room_id = r.room_id AND i.cancelled_at IS NULL
+      AND daterange(i.arrival, i.departure, '[)') && q.dates
+  )
+ORDER BY r.base_rate, b.name, f.floor_no, r.room_no;
+  Корпус  | Этаж | Номер | Мест | Цена ночи
+----------+------+-------+------+-----------
+ Садовый  |    1 | 102   |    2 |   3900.00
+ Садовый  |    2 | 202   |    2 |   4000.00
+ Северный |    2 | 201   |    2 |   4600.00
+(3 rows)
+
+-- Q6 · Пять услуг с наибольшей выручкой среди выполненных не менее двух раз.
+SELECT v.name AS "Услуга", count(*) AS "Заказов", sum(o.quantity) AS "Единиц",
+       sum(o.quantity * o.unit_price) AS "Выручка",
+       round(avg(o.quantity * o.unit_price), 2) AS "Средний заказ"
+FROM service_order o JOIN service v USING (service_id)
+WHERE o.status = 'done' GROUP BY v.service_id, v.name HAVING count(*) >= 2
+ORDER BY "Выручка" DESC, v.name LIMIT 5;
+  Услуга  | Заказов | Единиц | Выручка | Средний заказ
+----------+---------+--------+---------+---------------
+ Ужин     |       2 |      5 | 6500.00 |       3250.00
+ Бассейн  |       3 |      7 | 6300.00 |       2100.00
+ Массаж   |       2 |      3 | 6000.00 |       3000.00
+ Завтрак  |       3 |      5 | 4200.00 |       1400.00
+ Трансфер |       2 |      2 | 3000.00 |       1500.00
+(5 rows)
+
+-- Q7 · Брони конкретного гостя, включая будущие и ещё не оплаченные.
+SELECT b.booking_id AS "Бронь", b.created_at AS "Создана",
+       v.total AS "Начислено", v.paid AS "Оплаты", v.balance AS "Остаток"
+FROM booking b JOIN guest g USING (guest_id) JOIN v_booking_bill v USING (booking_id)
+WHERE g.document_no = 'DEMO-G-001' ORDER BY b.created_at DESC, b.booking_id;
+ Бронь |        Создана         | Начислено |  Оплаты  | Остаток
+-------+------------------------+-----------+----------+----------
+    21 | 2026-05-22 12:00:00+03 |  15000.00 |        0 | 15000.00
+     1 | 2026-05-02 12:00:00+03 |  28400.00 | 20000.00 |  8400.00
+(2 rows)
+
+-- Q8 · План стойки на день. UNION ALL сохраняет оба события при смене гостей.
+WITH agenda AS (
+    SELECT booking_id, line_no, room_id, arrival AS day, 'Заезд' AS event
+    FROM booking_item WHERE cancelled_at IS NULL
+    UNION ALL
+    SELECT booking_id, line_no, room_id, departure, 'Выезд'
+    FROM booking_item WHERE cancelled_at IS NULL
+)
+SELECT a.event AS "Событие", b.name AS "Корпус", f.floor_no AS "Этаж",
+       r.room_no AS "Номер", a.booking_id AS "Бронь", a.line_no AS "Строка"
+FROM agenda a JOIN room r USING (room_id)
+JOIN floor f USING (floor_id) JOIN building b USING (building_id)
+WHERE a.day = DATE '2026-07-15'
+ORDER BY b.building_id, f.floor_no, r.room_no, a.event, a.booking_id;
+ Событие |  Корпус  | Этаж | Номер | Бронь | Строка
+---------+----------+------+-------+-------+--------
+ Выезд   | Северный |    1 | 103   |     2 |      1
+ Заезд   | Северный |    1 | 103   |     3 |      1
+ Заезд   | Северный |    1 | 104   |    19 |      1
+ Заезд   | Южный    |    2 | 201   |     9 |      1
+(4 rows)
+
+-- Q9 · Очередь незавершённых уборок и норматив по каждой работе.
+SELECT a.scheduled_at AS "Начало", b.name AS "Корпус", f.floor_no AS "Этаж",
+       r.room_no AS "Номер", e.staff_no AS "Сотрудник", t.name AS "Уборка", t.minutes AS "Минут"
+FROM cleaning_assignment a JOIN employee e USING (employee_id)
+JOIN cleaning_type t USING (type_id) JOIN room r USING (room_id)
+JOIN floor f USING (floor_id) JOIN building b USING (building_id)
+WHERE a.finished_at IS NULL ORDER BY a.scheduled_at, a.room_id;
+         Начало         |  Корпус  | Этаж | Номер | Сотрудник |   Уборка    | Минут
+------------------------+----------+------+-------+-----------+-------------+-------
+ 2026-07-15 17:00:00+03 | Северный |    2 | 203   | EMP-011   | Генеральная |    90
+ 2026-07-15 17:30:00+03 | Садовый  |    2 | 203   | EMP-012   | Генеральная |    90
+(2 rows)
+
+-- Q10 · Контроль конфликтов. Один конфликт вернулся бы один раз. Ожидается пустой набор.
+SELECT a.room_id, a.booking_id AS booking_a, a.line_no AS line_a,
+       b.booking_id AS booking_b, b.line_no AS line_b
+FROM booking_item a JOIN booking_item b
+  ON a.room_id = b.room_id AND (a.booking_id,a.line_no) < (b.booking_id,b.line_no)
+ AND daterange(a.arrival,a.departure,'[)') && daterange(b.arrival,b.departure,'[)')
+WHERE a.cancelled_at IS NULL AND b.cancelled_at IS NULL
+ORDER BY a.room_id, booking_a, line_a, booking_b, line_b;
+ room_id | booking_a | line_a | booking_b | line_b
+---------+-----------+--------+-----------+--------
+(0 rows)
+
+COMMIT;
+COMMIT

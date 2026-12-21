@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*
+.pgpass
+pgpass.conf
+.DS_Store
+Thumbs.db
+~$*
+.vscode/
+.idea/
+booking_bills.csv

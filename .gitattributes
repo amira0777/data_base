@@ -1,0 +1,10 @@
+* text=auto
+*.sql text eol=lf
+*.psql text eol=lf
+*.pgbench text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.pdf binary
+*.png binary
+*.xlsx binary
+*.docx binary
